@@ -17,15 +17,32 @@ face_model = FaceAnalysis()
 face_model.prepare(ctx_id=-1)
 
 class CriminalListCreateView(APIView):
-    def get(self, request):
-        criminals = Criminal.objects.all()
-        serializer = CriminalSerializer(criminals, many=True)
-        return Response(serializer.data)
-
     def post(self, request):
         serializer = CriminalSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save()
+            criminal = serializer.save()
+
+            embeddings = []
+            image_paths = [
+                criminal.image_front.path,
+                criminal.image_left.path,
+                criminal.image_right.path
+            ]
+
+            for path in image_paths:
+                img = cv2.imread(path)
+                if img is not None:
+                    faces = face_model.get(img)
+                    if faces:
+                        embeddings.append(faces[0].embedding)
+
+            if embeddings:
+                avg_embedding = np.mean(embeddings, axis=0)
+                criminal.face_encoding = avg_embedding.tolist()
+                criminal.save()
+            else:
+                return Response({'error': 'No face detected in any of the images'}, status=400)
+
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -60,6 +77,7 @@ class FaceMatchView(APIView):
                     "criminal": {
                         "name": criminal.name,
                         "case_info": criminal.case_info,
+                          "image": request.build_absolute_uri(criminal.image_front.url)
                     }
                 })
 

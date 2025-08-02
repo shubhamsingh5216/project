@@ -51,6 +51,8 @@ class Criminal(models.Model):
     image_front = models.ImageField(upload_to=get_criminal_image_path_front)
     image_left = models.ImageField(upload_to=get_criminal_image_path_left)
     image_right = models.ImageField(upload_to=get_criminal_image_path_right)
+    image = models.ImageField(upload_to='temp/', default='temp/default.jpg')
+
 
     face_encoding = models.TextField(null=True, blank=True)  # JSON-encoded 512-d vector
     created_at = models.DateTimeField(auto_now_add=True)
