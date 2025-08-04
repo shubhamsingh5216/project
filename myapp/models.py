@@ -66,6 +66,12 @@ class Criminal(models.Model):
         # Only extract if face_encoding is empty
         if self.image_front and not self.face_encoding:
             encoding = extract_face_encoding(self.image_front.path)
+            print("Extracted encoding:", encoding)
             if encoding is not None:
                 self.face_encoding = json.dumps(encoding.tolist())
                 super().save(update_fields=['face_encoding'])
+
+from myapp.models import extract_face_encoding
+front_path = "C:\\Users\\csp\\Downloads\\shubhamfront.jpg"
+encodings = extract_face_encoding(front_path)
+print("Extracted nhew encoding:", encodings)
