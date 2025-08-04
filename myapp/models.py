@@ -81,7 +81,7 @@ class Criminal(models.Model):
     image = models.ImageField(upload_to='temp/', default='temp/default.jpg')
 
 
-    face_encoding = models.TextField(null=True, blank=True)  # JSON-encoded 512-d vector
+    face_encodings = models.JSONField(null=True, blank=True)  # stores list of 3 embeddings
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -91,8 +91,8 @@ class Criminal(models.Model):
         super().save(*args, **kwargs)
 
         # Only extract if face_encoding is empty
-        if self.image_front and not self.face_encoding:
+        if self.image_front and not self.face_encodings:
             encoding = extract_face_encoding(self.image_front.path,self.image_left.path, self.image_right.path)
             if encoding is not None:
-                self.face_encoding = json.dumps(encoding.tolist())
-                super().save(update_fields=['face_encoding'])
+                self.face_encodings = json.dumps(encoding.tolist())
+                super().save(update_fields=['face_encodings'])

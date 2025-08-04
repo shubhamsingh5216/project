@@ -34,11 +34,11 @@ class CriminalListCreateView(APIView):
                 if img is not None:
                     faces = face_model.get(img)
                     if faces:
-                        embeddings.append(faces[0].embedding)
+                        print(f"Embedding for {path}: {faces[0].embedding[:5]}")
+                        embeddings.append(faces[0].embedding.tolist())
 
             if embeddings:
-                avg_embedding = np.mean(embeddings, axis=0)
-                criminal.face_encoding = avg_embedding.tolist()
+                criminal.face_encodings = embeddings  # Save list of embeddings
                 criminal.save()
             else:
                 return Response({'error': 'No face detected in any of the images'}, status=400)
@@ -66,20 +66,23 @@ class FaceMatchView(APIView):
         uploaded_encoding = faces[0].embedding
 
         # Compare with stored embeddings
-        criminals = Criminal.objects.exclude(face_encoding=None)
+        criminals = Criminal.objects.exclude(face_encodings=None)
         for criminal in criminals:
-            known_encoding = np.array(json.loads(criminal.face_encoding))
-            similarity = cosine_similarity([known_encoding], [uploaded_encoding])[0][0]
+            encodings = criminal.face_encodings  # Already a list, no need for json.loads
+            similarities = [
+                cosine_similarity([np.array(encoding)], [uploaded_encoding])[0][0]
+                for encoding in encodings
+            ]
+            max_similarity = max(similarities)
+            print(f"Comparing with {criminal.name}: similarities = {similarities}, max = {max_similarity}")
 
-            print(f"Comparing with {criminal.name}: similarity = {similarity}")
-
-            if similarity > 0.6:  # You can adjust this threshold
+            if max_similarity > 0.6:  # Adjust threshold as needed
                 return Response({
                     "message": "Match found",
                     "criminal": {
                         "name": criminal.name,
                         "case_info": criminal.case_info,
-                          "image": request.build_absolute_uri(criminal.image_front.url)
+                        "image": request.build_absolute_uri(criminal.image_front.url)
                     }
                 })
 
