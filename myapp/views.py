@@ -71,6 +71,8 @@ class FaceMatchView(APIView):
             known_encoding = np.array(json.loads(criminal.face_encoding))
             similarity = cosine_similarity([known_encoding], [uploaded_encoding])[0][0]
 
+            print(f"Comparing with {criminal.name}: similarity = {similarity}")
+
             if similarity > 0.6:  # You can adjust this threshold
                 return Response({
                     "message": "Match found",

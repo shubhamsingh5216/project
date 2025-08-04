@@ -32,15 +32,42 @@ def get_criminal_image_path_right(instance, filename):
     filename = f"{instance.name}_{unique_id}_right.{ext}"
     return os.path.join("criminal_images", filename)
 
-def extract_face_encoding(image_path):
+def get_face_encoding(image_path):
     try:
         image = cv2.imread(image_path)
         faces = face_model.get(image)
         if faces:
             return faces[0].embedding  # 512-d vector
     except Exception as e:
-        print(f"Encoding error: {e}")
+        print(f"Encoding error for {image_path}: {e}")
     return None
+
+def extract_face_encoding( image_front,  image_left, image_right):
+   
+    embeddings = []
+    for path in [image_front, image_left, image_right]:
+        if path and os.path.exists(path):
+            encoding = get_face_encoding(path)
+            if encoding is not None:
+                embeddings.append(encoding)
+
+    if embeddings:
+        avg_encoding = np.mean(embeddings, axis=0)
+        return avg_encoding
+    return None
+
+
+
+
+
+    # try:
+    #     image = cv2.imread(image_path)
+    #     faces = face_model.get(image)
+    #     if faces:
+    #         return faces[0].embedding  # 512-d vector
+    # except Exception as e:
+    #     print(f"Encoding error: {e}")
+    # return NoneAC
 
 # --- Model ---
 
@@ -65,7 +92,7 @@ class Criminal(models.Model):
 
         # Only extract if face_encoding is empty
         if self.image_front and not self.face_encoding:
-            encoding = extract_face_encoding(self.image_front.path)
+            encoding = extract_face_encoding(self.image_front.path,self.image_left.path, self.image_right.path)
             if encoding is not None:
                 self.face_encoding = json.dumps(encoding.tolist())
                 super().save(update_fields=['face_encoding'])
