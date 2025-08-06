@@ -51,7 +51,7 @@ class Criminal(models.Model):
     image_front = models.ImageField(upload_to=get_criminal_image_path_front)
     image_left = models.ImageField(upload_to=get_criminal_image_path_left)
     image_right = models.ImageField(upload_to=get_criminal_image_path_right)
-    image = models.ImageField(upload_to='temp/', default='temp/default.jpg')
+    image = models.ImageField(upload_to='criminal_images/', default='criminal_images/default.jpg')
 
 
     face_encoding = models.TextField(null=True, blank=True)  # JSON-encoded 512-d vector
@@ -64,14 +64,19 @@ class Criminal(models.Model):
         super().save(*args, **kwargs)
 
         # Only extract if face_encoding is empty
-        if self.image_front and not self.face_encoding:
-            encoding = extract_face_encoding(self.image_front.path)
-            print("Extracted encoding:", encoding)
-            if encoding is not None:
-                self.face_encoding = json.dumps(encoding.tolist())
-                super().save(update_fields=['face_encoding'])
+        if self.image_front and self.image_left and self.image_right and not self.face_encoding:
+            front_encoding = extract_face_encoding(self.image_front.path)
+            print(f"Front encoding for {self.name}: {front_encoding}")
+            left_encoding = extract_face_encoding(self.image_left.path)
+            print(f"Left encoding for {self.name}: {left_encoding}")
+            right_encoding = extract_face_encoding(self.image_right.path)
+            print(f"Right encoding for {self.name}: {right_encoding}")
 
-from myapp.models import extract_face_encoding
-front_path = "C:\\Users\\csp\\Downloads\\shubhamfront.jpg"
-encodings = extract_face_encoding(front_path)
-print("Extracted nhew encoding:", encodings)
+            encodings = []
+            for encoding in [front_encoding, left_encoding, right_encoding]:
+                if encoding is not None:
+                    encodings.append(encoding.tolist())
+
+            if len(encodings) == 3:
+                self.face_encoding = json.dumps(encodings)
+                super().save(update_fields=['face_encoding'])

@@ -4387,7 +4387,7 @@ def enhance_image(image):
 
 **Example approaches:**
 ```python
-# Option 1: FAISS for fast similarity search
+# Option  : FAISS for fast similarity search
 import faiss
 
 # Create index
